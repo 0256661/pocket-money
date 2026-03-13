@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pocket Money - AI Expense Intelligence</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .phone-container {
+            max-width: 375px;
+            margin: 0 auto;
+            background: #f8f9fa;
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            min-height: 812px;
+        }
+        .status-bar { background: #fff; padding: 10px 20px; display: flex; justify-content: space-between; font-size: 12px; color: #333; }
+        .app-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; }
+        .app-header h1 { font-size: 24px; margin-bottom: 5px; }
+        .app-header p { font-size: 14px; opacity: 0.9; }
+        .nav-tabs { display: flex; background: white; border-bottom: 1px solid #e0e0e0; }
+        .nav-tab { flex: 1; padding: 15px; text-align: center; background: none; border: none; cursor: pointer; font-size: 14px; color: #666; border-bottom: 3px solid transparent; transition: all 0.3s; }
+        .nav-tab.active { color: #667eea; border-bottom-color: #667eea; font-weight: 600; }
+        .content { padding: 20px; min-height: 500px; }
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .summary-card { background: white; border-radius: 15px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .summary-card h2 { font-size: 18px; margin-bottom: 15px; color: #333; }
+        .amount-display { font-size: 36px; font-weight: bold; color: #667eea; margin: 10px 0; }
+        .category-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: white; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .category-info { display: flex; align-items: center; gap: 12px; }
+        .category-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .category-details h3 { font-size: 16px; color: #333; margin-bottom: 3px; }
+        .category-details p { font-size: 12px; color: #999; }
+        .category-amount { font-size: 18px; font-weight: 600; color: #333; }
+        .transaction-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: white; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .transaction-info { display: flex; align-items: center; gap: 12px; }
+        .merchant-icon { width: 45px; height: 45px; border-radius: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 18px; flex-shrink: 0; }
+        .transaction-details h3 { font-size: 16px; color: #333; margin-bottom: 3px; }
+        .transaction-details p { font-size: 12px; color: #999; }
+        .transaction-amount { text-align: right; }
+        .transaction-amount .amount { font-size: 18px; font-weight: 600; color: #333; }
+        .transaction-amount .date { font-size: 11px; color: #999; margin-top: 3px; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 15px 30px; border-radius: 25px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; transition: transform 0.2s; }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-danger { background: #f44336; color: white; border: none; padding: 15px 30px; border-radius: 25px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; }
+        .insight-alert { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; font-size: 14px; line-height: 1.5; }
+        .insight-alert strong { display: block; margin-bottom: 5px; font-size: 15px; }
+        .progress-bar { background: #e0e0e0; height: 8px; border-radius: 4px; overflow: hidden; margin: 10px 0; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); transition: width 0.3s; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-size: 14px; color: #333; font-weight: 600; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        .master-data-list { background: white; border-radius: 15px; padding: 15px; }
+        .master-data-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #f0f0f0; }
+        .master-data-item:last-child { border-bottom: none; }
+        .badge { background: #667eea; color: white; padding: 4px 10px; border-radius: 12px; font-size: 12px; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+        .stat-box { background: #f8f9fa; padding: 15px; border-radius: 10px; text-align: center; }
+        .stat-box .label { font-size: 12px; color: #999; margin-bottom: 5px; }
+        .stat-box .value { font-size: 20px; font-weight: bold; color: #667eea; }
+        .chart-bar { display: flex; align-items: flex-end; justify-content: space-around; height: 180px; margin: 20px 0; gap: 10px; }
+        .bar { flex: 1; background: linear-gradient(to top, #667eea, #764ba2); border-radius: 8px 8px 0 0; position: relative; min-height: 20px; transition: all 0.5s; }
+        .bar-label { position: absolute; bottom: -25px; left: 0; right: 0; text-align: center; font-size: 10px; color: #666; }
+        .settings-card { background: white; border-radius: 15px; padding: 20px; margin-bottom: 15px; }
+        .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #f0f0f0; }
+        .setting-item:last-child { border-bottom: none; }
+        .toggle-switch { position: relative; width: 50px; height: 28px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: 0.4s; border-radius: 28px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: 0.4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #667eea; }
+        input:checked + .slider:before { transform: translateX(22px); }
+        .premium-banner { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 15px; margin-bottom: 20px; text-align: center; }
+        .add-transaction-form { background: white; border-radius: 15px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .delete-btn { background: none; border: none; color: #ff4444; font-size: 18px; cursor: pointer; padding: 4px 8px; }
+        .empty-state { text-align: center; padding: 40px 20px; color: #999; }
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 25px; font-size: 14px; z-index: 999; animation: fadeIn 0.3s; }
+    </style>
+</head>
+<body>
+<div class="phone-container">
+    <div class="status-bar">
+        <span id="clockDisplay">9:41</span>
+        <span>📶 🔋</span>
+    </div>
+    <div class="app-header">
+        <h1>💰 Pocket Money</h1>
+        <p>AI Expense Intelligence</p>
+    </div>
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="switchTab('dashboard', this)">Dashboard</button>
+        <button class="nav-tab" onclick="switchTab('transactions', this)">Transactions</button>
+        <button class="nav-tab" onclick="switchTab('categories', this)">Categories</button>
+        <button class="nav-tab" onclick="switchTab('settings', this)">Settings</button>
+    </div>
+    <div class="content">
+
+        <!-- DASHBOARD -->
+        <div id="dashboard" class="screen active">
+            <div class="summary-card">
+                <h2>Monthly Summary</h2>
+                <p style="font-size:14px;color:#999;" id="monthLabel"></p>
+                <div class="amount-display" id="totalAmount">$0.00</div>
+                <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+                <p style="font-size:13px;color:#666;margin-top:8px;" id="progressLabel"></p>
+            </div>
+            <div class="insight-alert" id="insightAlert">
+                <strong>💡 Tip</strong>
+                Add your first transaction to start tracking your expenses!
+            </div>
+            <div class="stat-grid">
+                <div class="stat-box"><div class="label">Transactions</div><div class="value" id="txCount">0</div></div>
+                <div class="stat-box"><div class="label">Categories</div><div class="value" id="catCount">0</div></div>
+            </div>
+            <div class="summary-card">
+                <h2>Spending by Category</h2>
+                <div class="chart-bar" id="chartBar"></div>
+            </div>
+            <div class="summary-card">
+                <h2>Top Categories</h2>
+                <div id="topCategories"></div>
+            </div>
+        </div>
+
+        <!-- TRANSACTIONS -->
+        <div id="transactions" class="screen">
+            <div class="add-transaction-form">
+                <h2 style="margin-bottom:15px;font-size:18px;">➕ Add Transaction</h2>
+                <div class="form-group">
+                    <label>Merchant</label>
+                    <input type="text" id="txMerchant" placeholder="e.g. Starbucks" />
+                </div>
+                <div class="form-group">
+                    <label>Amount (MXN)</label>
+                    <input type="number" id="txAmount" placeholder="0.00" min="0" step="0.01" />
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="txCategory">
+                        <option value="">Select category</option>
+                        <option>Food & Dining</option>
+                        <option>Groceries</option>
+                        <option>Transportation</option>
+                        <option>Shopping</option>
+                        <option>Entertainment</option>
+                        <option>Bills & Utilities</option>
+                        <option>Health</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="txDate" />
+                </div>
+                <button class="btn-primary" onclick="addTransaction()">Save Transaction</button>
+            </div>
+            <div class="summary-card">
+                <h2>Recent Transactions</h2>
+                <div id="transactionsList"><div class="empty-state">No transactions yet.<br>Add your first one above!</div></div>
+            </div>
+        </div>
+
+        <!-- CATEGORIES -->
+        <div id="categories" class="screen">
+            <div class="add-transaction-form">
+                <h2 style="margin-bottom:15px;font-size:18px;">Add Merchant Mapping</h2>
+                <div class="form-group">
+                    <label>Merchant Name</label>
+                    <input type="text" id="merchantName" placeholder="e.g. Starbucks" />
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="merchantCategory">
+                        <option value="">Select Category</option>
+                        <option>Food & Dining</option>
+                        <option>Groceries</option>
+                        <option>Transportation</option>
+                        <option>Shopping</option>
+                        <option>Entertainment</option>
+                        <option>Bills & Utilities</option>
+                        <option>Health</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <button class="btn-primary" onclick="addMerchantMapping()">Add Mapping</button>
+            </div>
+            <div class="master-data-list">
+                <h2 style="margin-bottom:15px;font-size:18px;">Merchant Mappings</h2>
+                <div id="masterDataList"><div class="empty-state">No mappings yet.</div></div>
+            </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div id="settings" class="screen">
+            <div class="premium-banner">
+                <h2>✨ Upgrade to Premium</h2>
+                <p>Advanced features coming soon</p>
+                <div style="font-size:32px;font-weight:bold;margin:10px 0;">$20 USD/mo</div>
+            </div>
+            <div class="settings-card">
+                <h2 style="margin-bottom:15px;font-size:18px;">Data</h2>
+                <div class="setting-item">
+                    <span>Local Storage</span>
+                    <span style="color:#4CAF50;font-weight:600;">✓ Active</span>
+                </div>
+                <div class="setting-item">
+                    <span>Total Transactions</span>
+                    <span id="settingsTxCount" style="color:#667eea;font-weight:600;">0</span>
+                </div>
+                <div class="setting-item">
+                    <span>Merchant Mappings</span>
+                    <span id="settingsMappingCount" style="color:#667eea;font-weight:600;">0</span>
+                </div>
+            </div>
+            <div class="settings-card">
+                <h2 style="margin-bottom:15px;font-size:18px;">About</h2>
+                <div class="setting-item"><span>Version</span><span style="color:#999;">1.0.0 (MVP)</span></div>
+            </div>
+            <button class="btn-danger" onclick="clearAllData()">🗑️ Clear All Data</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// ── Storage helpers ──────────────────────────────────────────────
+const KEYS = { tx: 'pm_transactions', maps: 'pm_mappings' };
+
+function load(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || []; }
+    catch { return []; }
+}
+function save(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+}
+
+let transactions = load(KEYS.tx);
+let mappings = load(KEYS.maps);
+
+// ── Clock ────────────────────────────────────────────────────────
+function updateClock() {
+    const now = new Date();
+    document.getElementById('clockDisplay').textContent =
+        now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+// Set today's date as default
+document.getElementById('txDate').valueAsDate = new Date();
+
+// ── Tab switching ────────────────────────────────────────────────
+function switchTab(name, el) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(name).classList.add('active');
+    el.classList.add('active');
+}
+
+// ── Toast ────────────────────────────────────────────────────────
+function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+}
+
+// ── Add transaction ──────────────────────────────────────────────
+function addTransaction() {
+    const merchant = document.getElementById('txMerchant').value.trim();
+    const amount = parseFloat(document.getElementById('txAmount').value);
+    let category = document.getElementById('txCategory').value;
+    const date = document.getElementById('txDate').value;
+
+    if (!merchant || !amount || !date) { toast('Please fill all fields'); return; }
+
+    // Auto-category from mappings
+    if (!category) {
+        const map = mappings.find(m => m.merchant.toLowerCase() === merchant.toLowerCase());
+        if (map) category = map.category;
+        else category = 'Other';
+    }
+
+    const tx = { id: Date.now(), merchant, amount, category, date };
+    transactions.unshift(tx);
+    save(KEYS.tx, transactions);
+
+    // Clear form
+    document.getElementById('txMerchant').value = '';
+    document.getElementById('txAmount').value = '';
+    document.getElementById('txCategory').value = '';
+    document.getElementById('txDate').valueAsDate = new Date();
+
+    renderAll();
+    toast('✅ Transaction saved!');
+}
+
+// ── Delete transaction ───────────────────────────────────────────
+function deleteTx(id) {
+    transactions = transactions.filter(t => t.id !== id);
+    save(KEYS.tx, transactions);
+    renderAll();
+    toast('🗑️ Transaction deleted');
+}
+
+// ── Add merchant mapping ─────────────────────────────────────────
+function addMerchantMapping() {
+    const merchant = document.getElementById('merchantName').value.trim();
+    const category = document.getElementById('merchantCategory').value;
+    if (!merchant || !category) { toast('Please fill all fields'); return; }
+    if (mappings.find(m => m.merchant.toLowerCase() === merchant.toLowerCase())) {
+        toast('Mapping already exists'); return;
+    }
+    mappings.push({ merchant, category });
+    save(KEYS.maps, mappings);
+    document.getElementById('merchantName').value = '';
+    document.getElementById('merchantCategory').value = '';
+    renderMappings();
+    toast('✅ Mapping saved!');
+}
+
+function deleteMapping(idx) {
+    mappings.splice(idx, 1);
+    save(KEYS.maps, mappings);
+    renderMappings();
+    toast('🗑️ Mapping deleted');
+}
+
+// ── Clear all ────────────────────────────────────────────────────
+function clearAllData() {
+    if (!confirm('Delete all transactions and mappings?')) return;
+    transactions = []; mappings = [];
+    save(KEYS.tx, transactions); save(KEYS.maps, mappings);
+    renderAll();
+    toast('All data cleared');
+}
+
+// ── Render transactions ──────────────────────────────────────────
+const CAT_ICONS = {
+    'Food & Dining': {icon:'🍔', bg:'#FFE5E5'},
+    'Groceries':     {icon:'🛒', bg:'#E5FFE5'},
+    'Transportation':{icon:'🚗', bg:'#E5F3FF'},
+    'Shopping':      {icon:'🛍️', bg:'#FFF5E5'},
+    'Entertainment': {icon:'🎬', bg:'#F5E5FF'},
+    'Bills & Utilities':{icon:'💡', bg:'#FFFDE5'},
+    'Health':        {icon:'❤️', bg:'#FFE5F0'},
+    'Other':         {icon:'📦', bg:'#F0F0F0'},
+};
+
+function formatDate(str) {
+    const d = new Date(str + 'T12:00:00');
+    return d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+}
+
+function renderTransactions() {
+    const list = document.getElementById('transactionsList');
+    if (!transactions.length) {
+        list.innerHTML = '<div class="empty-state">No transactions yet.<br>Add your first one above!</div>';
+        return;
+    }
+    list.innerHTML = transactions.map(tx => `
+        <div class="transaction-item">
+            <div class="transaction-info">
+                <div class="merchant-icon">${tx.merchant[0].toUpperCase()}</div>
+                <div class="transaction-details">
+                    <h3>${tx.merchant}</h3>
+                    <p>${tx.category}</p>
+                </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <div class="transaction-amount">
+                    <div class="amount">$${tx.amount.toFixed(2)}</div>
+                    <div class="date">${formatDate(tx.date)}</div>
+                </div>
+                <button class="delete-btn" onclick="deleteTx(${tx.id})">✕</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+// ── Render mappings ──────────────────────────────────────────────
+function renderMappings() {
+    const list = document.getElementById('masterDataList');
+    if (!mappings.length) {
+        list.innerHTML = '<div class="empty-state">No mappings yet.</div>';
+        return;
+    }
+    list.innerHTML = mappings.map((m, i) => `
+        <div class="master-data-item">
+            <span style="font-weight:600;">${m.merchant}</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <span class="badge">${m.category}</span>
+                <button class="delete-btn" onclick="deleteMapping(${i})">✕</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+// ── Render dashboard ─────────────────────────────────────────────
+function renderDashboard() {
+    const now = new Date();
+    const month = now.getMonth(), year = now.getFullYear();
+    const monthName = now.toLocaleDateString('en-US', {month:'long', year:'numeric'});
+    document.getElementById('monthLabel').textContent = monthName;
+
+    // Filter this month
+    const thisMonth = transactions.filter(t => {
+        const d = new Date(t.date + 'T12:00:00');
+        return d.getMonth() === month && d.getFullYear() === year;
+    });
+    const lastMonth = transactions.filter(t => {
+        const d = new Date(t.date + 'T12:00:00');
+        const lm = month === 0 ? 11 : month - 1;
+        const ly = month === 0 ? year - 1 : year;
+        return d.getMonth() === lm && d.getFullYear() === ly;
+    });
+
+    const total = thisMonth.reduce((s, t) => s + t.amount, 0);
+    const lastTotal = lastMonth.reduce((s, t) => s + t.amount, 0);
+
+    document.getElementById('totalAmount').textContent = '$' + total.toFixed(2) + ' MXN';
+    document.getElementById('txCount').textContent = thisMonth.length;
+
+    // Category spending
+    const byCat = {};
+    thisMonth.forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+    const cats = Object.entries(byCat).sort((a,b) => b[1]-a[1]);
+    document.getElementById('catCount').textContent = cats.length;
+
+    // Progress vs last month
+    if (lastTotal > 0) {
+        const pct = Math.min(Math.round(total / lastTotal * 100), 100);
+        document.getElementById('progressFill').style.width = pct + '%';
+        document.getElementById('progressLabel').textContent = pct + '% of last month';
+    } else {
+        document.getElementById('progressFill').style.width = '0%';
+        document.getElementById('progressLabel').textContent = 'No data from last month';
+    }
+
+    // Insight
+    const alert = document.getElementById('insightAlert');
+    if (cats.length === 0) {
+        alert.innerHTML = '<strong>💡 Tip</strong>Add your first transaction to start tracking!';
+    } else {
+        const top = cats[0];
+        const pct = Math.round(top[1] / total * 100);
+        alert.innerHTML = `<strong>⚠️ Top Spending</strong>${top[0]} is your biggest expense this month — $${top[1].toFixed(2)} MXN (${pct}% of total).`;
+    }
+
+    // Chart
+    const chart = document.getElementById('chartBar');
+    if (cats.length === 0) {
+        chart.innerHTML = '<div style="color:#ccc;font-size:13px;text-align:center;width:100%;padding-bottom:30px;">No data yet</div>';
+    } else {
+        const max = cats[0][1];
+        const top5 = cats.slice(0, 5);
+        chart.innerHTML = top5.map(([cat, amt]) => {
+            const h = Math.max(10, Math.round(amt / max * 100));
+            const label = cat.split(' ')[0];
+            return `<div class="bar" style="height:${h}%;"><div class="bar-label">${label}</div></div>`;
+        }).join('');
+    }
+
+    // Top categories
+    const topEl = document.getElementById('topCategories');
+    if (cats.length === 0) {
+        topEl.innerHTML = '<div class="empty-state">No data yet</div>';
+    } else {
+        topEl.innerHTML = cats.slice(0, 3).map(([cat, amt]) => {
+            const info = CAT_ICONS[cat] || CAT_ICONS['Other'];
+            const count = thisMonth.filter(t => t.category === cat).length;
+            return `
+                <div class="category-item">
+                    <div class="category-info">
+                        <div class="category-icon" style="background:${info.bg}">${info.icon}</div>
+                        <div class="category-details">
+                            <h3>${cat}</h3>
+                            <p>${count} transaction${count !== 1 ? 's' : ''}</p>
+                        </div>
+                    </div>
+                    <div class="category-amount">$${amt.toFixed(2)}</div>
+                </div>`;
+        }).join('');
+    }
+
+    // Settings counts
+    document.getElementById('settingsTxCount').textContent = transactions.length;
+    document.getElementById('settingsMappingCount').textContent = mappings.length;
+}
+
+function renderAll() {
+    renderDashboard();
+    renderTransactions();
+    renderMappings();
+}
+
+// Init
+renderAll();
+</script>
+</body>
+</html>
